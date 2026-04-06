@@ -32,12 +32,15 @@ const ChatBot: React.FC = () => {
 
     const userMessage = input.trim();
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', text: userMessage }]);
+    
+    // 先添加用户消息到界面
+    const updatedMessages = [...messages, { role: 'user' as const, text: userMessage }];
+    setMessages(updatedMessages);
     setIsLoading(true);
 
     try {
-      // Prepare history for Gemini SDK
-      const historyForApi = messages.map(m => ({
+      // Prepare history for Gemini SDK (包含刚发送的消息)
+      const historyForApi = updatedMessages.map(m => ({
         role: m.role === 'model' ? 'model' : 'user',
         parts: [{ text: m.text }]
       }));
@@ -45,8 +48,12 @@ const ChatBot: React.FC = () => {
       const responseText = await sendMessageToGemini(userMessage, historyForApi);
       
       setMessages(prev => [...prev, { role: 'model', text: responseText }]);
-    } catch (error) {
-      setMessages(prev => [...prev, { role: 'model', text: "抱歉，连接AI服务出现错误。" }]);
+    } catch (error: any) {
+      console.error("Chat error:", error);
+      setMessages(prev => [...prev, { 
+        role: 'model', 
+        text: error?.message || "抱歉，连接AI服务出现错误。请检查浏览器控制台查看详细错误信息。" 
+      }]);
     } finally {
       setIsLoading(false);
     }
